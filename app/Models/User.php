@@ -17,6 +17,11 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+        public function organization(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Organization::class, 'organizer_id');
+    }
+
     /**
      * Get the attributes that should be cast.
      *
