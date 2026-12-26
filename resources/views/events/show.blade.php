@@ -4,13 +4,24 @@
 <x-app-layout>
     <div class="max-w-3xl mx-auto p-4 text-gray-800 dark:text-gray-200">
         <a href="{{ route('events.index') }}" class="underline">Back to events</a>
+        <x-input-error :messages="$errors->get('decision')" />
+@can('review-events')
+    @if ($event->status === 'pending')
+        <form method="POST" action="{{ route('events.review', $event->id) }}" class="my-2 flex gap-4">
+            @csrf
+            <input type="hidden" name="version" value="{{ $event->reviewVersion() }}">
+            <button name="decision" value="approved" class="text-green-600 underline">Approve</button>
+            <button name="decision" value="rejected" class="text-red-600 underline">Reject</button>
+        </form>
+    @endif
+@endcan
         @can('delete-records')
     <form method="POST" action="{{ route('events.destroy', $event->id) }}" onsubmit="return confirm('Delete this event permanently?')">
         @csrf
         @method('DELETE')
         <button class="text-red-600 underline">Delete event</button>
     </form>
-@endcan
+        @endcan
         @if (session('success'))
         <p class="mt-2 text-green-600">{{ session('success') }}</p>
         @endif

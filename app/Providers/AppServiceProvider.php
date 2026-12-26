@@ -22,5 +22,9 @@ class AppServiceProvider extends ServiceProvider
         // Only Admin can delete
         Gate::define('delete-records', fn (User $user) =>
             $user->role === 'admin');
+
+        // Only Admin can approve or reject events
+        Gate::define('review-events', fn (User $user) =>
+            $user->role === 'admin');
     }
 }

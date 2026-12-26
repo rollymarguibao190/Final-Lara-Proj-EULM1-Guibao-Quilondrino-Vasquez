@@ -34,7 +34,12 @@ class Event extends Model
             }
         });
     }
-
+        public function reviewVersion(): string
+    {
+        return md5(json_encode($this->only([
+            'title', 'description', 'category', 'venue', 'start_at', 'end_at', 'capacity', 'image_url',
+        ])));
+    }
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
