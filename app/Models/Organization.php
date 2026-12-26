@@ -11,6 +11,10 @@ class Organization extends Model
         'name', 'description', 'category', 'logo',
         'cover_photo', 'facebook_url', 'instagram_url',
     ];
+        public function events(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Event::class);
+    }
 
     public function organizer(): BelongsTo
     {
