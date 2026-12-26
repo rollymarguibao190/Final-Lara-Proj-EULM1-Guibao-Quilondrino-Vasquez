@@ -20,6 +20,21 @@ class Event extends Model
         'featured' => 'boolean',
     ];
 
+        public function scopeVisibleTo($query, User $user): void
+    {
+        if ($user->role === 'admin') {
+            return;
+        }
+
+        $query->where(function ($q) use ($user) {
+            $q->where('status', 'approved');
+
+            if ($user->role === 'staff') {
+                $q->orWhereHas('organization', fn ($o) => $o->where('organizer_id', $user->id));
+            }
+        });
+    }
+
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
