@@ -21,8 +21,7 @@ class EventController extends Controller
         $events = Event::with('organization')
             ->visibleTo($request->user())
             ->when($search !== null, fn ($query) => $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('venue', 'like', "%{$search}%");
+                $q->where('title', 'like', "%{$search}%")->orWhere('venue', 'like', "%{$search}%");
             }))
             ->orderBy('start_at')
             ->paginate(10)
@@ -48,36 +47,45 @@ class EventController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $organization = $this->organizationFor($request);
-
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:150'],
-            'description' => ['required', 'string', 'max:2000'],
-            'category' => ['required', 'string', 'max:20'],
-            'venue' => ['required', 'string', 'max:150'],
-            'start_at' => ['required', 'date', 'after:now'],
-            'end_at' => ['required', 'date', 'after:start_at'],
-            'capacity' => ['required', 'integer', 'min:1', 'max:100000'],
-        ]);
+        $data = $this->validateEvent($request);
 
         DB::transaction(function () use ($organization, $data) {
-            // Lock the organization so simultaneous submits wait their turn
-            Organization::whereKey($organization->id)->lockForUpdate()->first();
-
-            $duplicate = $organization->events()
-                ->where('title', $data['title'])
-                ->where('start_at', Carbon::parse($data['start_at']))
-                ->where('status', '!=', 'rejected')
-                ->exists();
-
-            if ($duplicate) {
-                throw ValidationException::withMessages(['title' => 'This event was already submitted.']);
-            }
-
-            // organization_id comes from the logged-in user, never from the form
+            $this->rejectDuplicate($organization, $data);
             $organization->events()->create($data);
         });
 
         return redirect()->route('events.index')->with('success', 'Event submitted for approval.');
+    }
+
+    public function edit(Request $request, int $id): View
+    {
+        $event = $this->editableEvent($this->organizationFor($request), $id);
+
+        return view('events.create', compact('event'));
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $organization = $this->organizationFor($request);
+        $event = $this->editableEvent($organization, $id);
+        $data = $this->validateEvent($request);
+
+        DB::transaction(function () use ($organization, $event, $data) {
+            $this->rejectDuplicate($organization, $data, $event->id);
+            $event->fill($data);
+
+            // Any real change needs a new approval
+            if ($event->isDirty()) {
+                $event->status = 'pending';
+                $event->featured = false;
+                $event->reviewed_by = null;
+                $event->reviewed_at = null;
+            }
+
+            $event->save();
+        });
+
+        return redirect()->route('events.show', $event->id)->with('success', 'Event saved.');
     }
 
     private function organizationFor(Request $request): Organization
@@ -86,5 +94,44 @@ class EventController extends Controller
         abort_unless($user->role === 'staff' && $user->organization, 403);
 
         return $user->organization;
+    }
+
+    private function editableEvent(Organization $organization, int $id): Event
+    {
+        // Another organization's event is simply "not found"
+        $event = $organization->events()->findOrFail($id);
+        abort_if($event->start_at->isPast(), 403, 'Started events cannot be edited.');
+
+        return $event;
+    }
+
+    private function validateEvent(Request $request): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:150'],
+            'description' => ['required', 'string', 'max:2000'],
+            'category' => ['required', 'string', 'max:20'],
+            'venue' => ['required', 'string', 'max:150'],
+            'start_at' => ['required', 'date', 'after:now'],
+            'end_at' => ['required', 'date', 'after:start_at'],
+            'capacity' => ['required', 'integer', 'min:1', 'max:100000'],
+        ]);
+    }
+
+    private function rejectDuplicate(Organization $organization, array $data, ?int $ignoreId = null): void
+    {
+        // Lock the organization so simultaneous submits wait their turn
+        Organization::whereKey($organization->id)->lockForUpdate()->first();
+
+        $duplicate = $organization->events()
+            ->where('title', $data['title'])
+            ->where('start_at', Carbon::parse($data['start_at']))
+            ->where('status', '!=', 'rejected')
+            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->exists();
+
+        if ($duplicate) {
+            throw ValidationException::withMessages(['title' => 'This event was already submitted.']);
+        }
     }
 }
