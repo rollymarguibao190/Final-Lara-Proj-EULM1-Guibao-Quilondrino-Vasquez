@@ -4,6 +4,12 @@
 <x-app-layout>
     <div class="max-w-3xl mx-auto p-4 text-gray-800 dark:text-gray-200">
         <a href="{{ route('events.index') }}" class="underline">Back to events</a>
+        @if (session('success'))
+        <p class="mt-2 text-green-600">{{ session('success') }}</p>
+        @endif
+        @if (auth()->user()->role === 'staff' && auth()->id() == $event->organization->organizer_id && $event->start_at->isFuture())
+            <a href="{{ route('events.edit', $event->id) }}" class="block underline">Edit event</a>
+        @endif
         <h1 class="text-2xl font-semibold my-4">{{ $event->title }} ({{ $event->status }})</h1>
         <p>{{ $event->organization->name }} · {{ $event->category }}</p>
         <p>{{ $event->venue }} · Capacity {{ $event->capacity }}</p>

@@ -29,3 +29,7 @@ Route::get('/events', [\App\Http\Controllers\EventController::class, 'index'])
 Route::get('/events/{id}', [\App\Http\Controllers\EventController::class, 'show'])
     ->whereNumber('id')->middleware('auth')->name('events.show');
 
+Route::middleware('auth')->group(function () {
+    Route::get('/events/{id}/edit', [\App\Http\Controllers\EventController::class, 'edit'])->whereNumber('id')->name('events.edit');
+    Route::put('/events/{id}', [\App\Http\Controllers\EventController::class, 'update'])->whereNumber('id')->name('events.update');
+});
