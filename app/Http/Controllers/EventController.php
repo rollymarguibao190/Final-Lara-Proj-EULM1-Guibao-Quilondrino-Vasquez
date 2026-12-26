@@ -87,6 +87,12 @@ class EventController extends Controller
 
         return redirect()->route('events.show', $event->id)->with('success', 'Event saved.');
     }
+    public function destroy(Event $event): RedirectResponse
+    {
+        $event->delete();
+
+        return redirect()->route('events.index')->with('success', 'Event deleted.');
+    }
 
     private function organizationFor(Request $request): Organization
     {

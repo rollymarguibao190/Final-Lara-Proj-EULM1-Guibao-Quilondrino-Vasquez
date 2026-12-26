@@ -33,3 +33,5 @@ Route::middleware('auth')->group(function () {
     Route::get('/events/{id}/edit', [\App\Http\Controllers\EventController::class, 'edit'])->whereNumber('id')->name('events.edit');
     Route::put('/events/{id}', [\App\Http\Controllers\EventController::class, 'update'])->whereNumber('id')->name('events.update');
 });
+Route::delete('/events/{event}', [\App\Http\Controllers\EventController::class, 'destroy'])
+    ->whereNumber('event')->middleware(['auth', 'can:delete-records'])->name('events.destroy');

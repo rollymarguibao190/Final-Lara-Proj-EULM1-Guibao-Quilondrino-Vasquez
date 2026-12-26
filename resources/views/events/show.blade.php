@@ -4,6 +4,13 @@
 <x-app-layout>
     <div class="max-w-3xl mx-auto p-4 text-gray-800 dark:text-gray-200">
         <a href="{{ route('events.index') }}" class="underline">Back to events</a>
+        @can('delete-records')
+    <form method="POST" action="{{ route('events.destroy', $event->id) }}" onsubmit="return confirm('Delete this event permanently?')">
+        @csrf
+        @method('DELETE')
+        <button class="text-red-600 underline">Delete event</button>
+    </form>
+@endcan
         @if (session('success'))
         <p class="mt-2 text-green-600">{{ session('success') }}</p>
         @endif
