@@ -40,6 +40,10 @@ class Event extends Model
             'title', 'description', 'category', 'venue', 'start_at', 'end_at', 'capacity', 'image_url',
         ])));
     }
+        public function registrations(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Registration::class);
+    }
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
@@ -49,4 +53,5 @@ class Event extends Model
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
+        
 }
