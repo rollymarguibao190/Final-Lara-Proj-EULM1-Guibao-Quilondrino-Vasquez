@@ -22,3 +22,8 @@ Route::get('/events', [\App\Http\Controllers\EventController::class, 'index'])
     ->middleware('auth')
     ->name('events.index');
 
+    Route::middleware('auth')->group(function () {
+    Route::get('/events/create', [\App\Http\Controllers\EventController::class, 'create'])->name('events.create');
+    Route::post('/events', [\App\Http\Controllers\EventController::class, 'store'])->name('events.store');
+});
+
