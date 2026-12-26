@@ -17,6 +17,11 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+        public function registrations(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Registration::class);
+    }
+
         public function organization(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(Organization::class, 'organizer_id');
@@ -34,4 +39,5 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+    
 }
