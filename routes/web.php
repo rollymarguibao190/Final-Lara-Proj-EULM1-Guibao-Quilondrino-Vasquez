@@ -18,3 +18,7 @@ Route::middleware('auth')->group(function () {
 
 require __DIR__.'/auth.php';
 
+Route::get('/events', [\App\Http\Controllers\EventController::class, 'index'])
+    ->middleware('auth')
+    ->name('events.index');
+
