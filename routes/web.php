@@ -26,4 +26,6 @@ Route::get('/events', [\App\Http\Controllers\EventController::class, 'index'])
     Route::get('/events/create', [\App\Http\Controllers\EventController::class, 'create'])->name('events.create');
     Route::post('/events', [\App\Http\Controllers\EventController::class, 'store'])->name('events.store');
 });
+Route::get('/events/{id}', [\App\Http\Controllers\EventController::class, 'show'])
+    ->whereNumber('id')->middleware('auth')->name('events.show');
 

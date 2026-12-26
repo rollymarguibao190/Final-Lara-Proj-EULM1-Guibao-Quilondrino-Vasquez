@@ -15,8 +15,7 @@
 
         @forelse ($events as $event)
             <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4 mb-2">
-                <p class="font-semibold">{{ $event->title }} ({{ $event->status }})</p>
-                <p>{{ $event->organization->name }} · {{ $event->venue }}</p>
+            <a href="{{ route('events.show', $event->id) }}" class="font-semibold underline">{{ $event->title }} ({{ $event->status }})</a>                <p>{{ $event->organization->name }} · {{ $event->venue }}</p>
                 <p>{{ $event->start_at->format('M j, Y g:i A') }}</p>
             </div>
         @empty
