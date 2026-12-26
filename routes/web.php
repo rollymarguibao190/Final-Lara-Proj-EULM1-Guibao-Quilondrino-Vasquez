@@ -35,3 +35,5 @@ Route::middleware('auth')->group(function () {
 });
 Route::delete('/events/{event}', [\App\Http\Controllers\EventController::class, 'destroy'])
     ->whereNumber('event')->middleware(['auth', 'can:delete-records'])->name('events.destroy');
+Route::post('/events/{event}/review', [\App\Http\Controllers\EventController::class, 'review'])
+    ->whereNumber('event')->middleware(['auth', 'can:review-events'])->name('events.review');

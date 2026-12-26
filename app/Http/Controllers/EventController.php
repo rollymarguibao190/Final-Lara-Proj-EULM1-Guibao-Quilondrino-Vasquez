@@ -72,6 +72,7 @@ class EventController extends Controller
 
         DB::transaction(function () use ($organization, $event, $data) {
             $this->rejectDuplicate($organization, $data, $event->id);
+            $event = Event::lockForUpdate()->findOrFail($event->id);
             $event->fill($data);
 
             // Any real change needs a new approval
@@ -86,6 +87,36 @@ class EventController extends Controller
         });
 
         return redirect()->route('events.show', $event->id)->with('success', 'Event saved.');
+    }
+
+        public function review(Request $request, Event $event): RedirectResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:approved,rejected'],
+            'version' => ['required', 'string'],
+        ]);
+
+        DB::transaction(function () use ($request, $event, $data) {
+            $event = Event::lockForUpdate()->findOrFail($event->id);
+
+            $error = match (true) {
+                $event->status !== 'pending' => 'This event was already reviewed.',
+                $event->reviewVersion() !== $data['version'] => 'The event changed. Read it again.',
+                $data['decision'] === 'approved' && $event->start_at->isPast() => 'This event already started.',
+                default => null,
+            };
+
+            if ($error) {
+                throw ValidationException::withMessages(['decision' => $error]);
+            }
+
+            $event->status = $data['decision'];
+            $event->reviewed_by = $request->user()->id;
+            $event->reviewed_at = now();
+            $event->save();
+        });
+
+        return redirect()->route('events.show', $event->id)->with('success', 'Review saved.');
     }
     public function destroy(Event $event): RedirectResponse
     {
