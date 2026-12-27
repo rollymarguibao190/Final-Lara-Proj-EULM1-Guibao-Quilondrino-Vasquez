@@ -4,6 +4,7 @@
 <x-app-layout>
     <div class="max-w-3xl mx-auto p-4 text-gray-800 dark:text-gray-200">
         <a href="{{ route('events.index') }}" class="underline">Back to events</a>
+        <x-input-error :messages="$errors->get('delete')" />
         <x-input-error :messages="$errors->get('decision')" />
 @can('review-events')
     @if ($event->status === 'pending')
