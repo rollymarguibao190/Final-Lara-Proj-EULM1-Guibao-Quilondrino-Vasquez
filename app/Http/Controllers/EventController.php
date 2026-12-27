@@ -64,15 +64,28 @@ class EventController extends Controller
         return view('events.create', compact('event'));
     }
 
-    public function update(Request $request, int $id): RedirectResponse
+       public function update(Request $request, int $id): RedirectResponse
     {
         $organization = $this->organizationFor($request);
         $event = $this->editableEvent($organization, $id);
         $data = $this->validateEvent($request);
 
         DB::transaction(function () use ($organization, $event, $data) {
-            $this->rejectDuplicate($organization, $data, $event->id);
+            // 1. Lock the event first
             $event = Event::lockForUpdate()->findOrFail($event->id);
+
+            // 2. Then check for duplicates
+            $this->rejectDuplicate($organization, $data, $event->id);
+
+            // 3. Capacity cannot be lower than the number registered
+            $taken = $event->registrations()->where('status', 'registered')->count();
+
+            if ($data['capacity'] < $taken) {
+                throw ValidationException::withMessages([
+                    'capacity' => "{$taken} students are already registered.",
+                ]);
+            }
+
             $event->fill($data);
 
             // Any real change needs a new approval
@@ -118,9 +131,17 @@ class EventController extends Controller
 
         return redirect()->route('events.show', $event->id)->with('success', 'Review saved.');
     }
-    public function destroy(Event $event): RedirectResponse
+        public function destroy(Event $event): RedirectResponse
     {
-        $event->delete();
+        $deleted = DB::transaction(function () use ($event) {
+            $event = Event::lockForUpdate()->findOrFail($event->id);
+
+            return $event->registrations()->exists() ? false : $event->delete();
+        });
+
+        if (! $deleted) {
+            return back()->withErrors(['delete' => 'This event has registrations, so it cannot be deleted.']);
+        }
 
         return redirect()->route('events.index')->with('success', 'Event deleted.');
     }
