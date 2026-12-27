@@ -82,6 +82,8 @@
             <x-responsive-nav-link :href="route('organizations.index')" :active="request()->routeIs('organizations.*')">
                 Organizations
             </x-responsive-nav-link>
+            <x-nav-link :href="route('registrations.index')" :active="request()->routeIs('registrations.*')">Registrations</x-nav-link>
+            <x-responsive-nav-link :href="route('registrations.index')" :active="request()->routeIs('registrations.*')">Registrations</x-responsive-nav-link>
         </div>
 
         <!-- Responsive Settings Options -->
