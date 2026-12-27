@@ -58,3 +58,5 @@ Route::middleware('auth')->group(function () {
     Route::patch('/registrations/{registration}', [\App\Http\Controllers\RegistrationController::class, 'update'])->name('registrations.update');
     Route::delete('/registrations/{registration}', [\App\Http\Controllers\RegistrationController::class, 'destroy'])->middleware('can:delete-records')->name('registrations.destroy');
 });
+Route::resource('users', \App\Http\Controllers\UserController::class)
+    ->except('show')->middleware(['auth', 'can:delete-records']); // admin-only gate
