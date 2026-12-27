@@ -54,3 +54,8 @@ Route::delete('/organizations/{organization}', [\App\Http\Controllers\Organizati
     Route::post('/events/{event}/registration', [\App\Http\Controllers\RegistrationController::class, 'store'])->name('registrations.store');
     Route::patch('/events/{event}/registration', [\App\Http\Controllers\RegistrationController::class, 'cancel'])->name('registrations.cancel');
 });
+Route::middleware('auth')->group(function () {
+    Route::get('/registrations', [\App\Http\Controllers\RegistrationController::class, 'index'])->name('registrations.index');
+    Route::patch('/registrations/{registration}', [\App\Http\Controllers\RegistrationController::class, 'update'])->name('registrations.update');
+    Route::delete('/registrations/{registration}', [\App\Http\Controllers\RegistrationController::class, 'destroy'])->middleware('can:delete-records')->name('registrations.destroy');
+});
