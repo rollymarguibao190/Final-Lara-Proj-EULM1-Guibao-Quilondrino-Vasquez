@@ -13,6 +13,7 @@ class DemoSeeder extends Seeder
     {
         $admin = $this->user('admin@demo.test', 'Demo Admin', 'admin');
         $this->user('student@demo.test', 'Demo Student', 'student');
+        $this->user('staff11@demo.test', 'Demo Staff 11', 'staff');
 
         $organizations = [];
 

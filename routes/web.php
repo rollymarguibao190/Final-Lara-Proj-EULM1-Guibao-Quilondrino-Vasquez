@@ -37,3 +37,9 @@ Route::delete('/events/{event}', [\App\Http\Controllers\EventController::class, 
     ->whereNumber('event')->middleware(['auth', 'can:delete-records'])->name('events.destroy');
 Route::post('/events/{event}/review', [\App\Http\Controllers\EventController::class, 'review'])
     ->whereNumber('event')->middleware(['auth', 'can:review-events'])->name('events.review');
+Route::get('/organizations', [\App\Http\Controllers\OrganizationController::class, 'index'])
+    ->middleware('auth')->name('organizations.index');
+    Route::middleware('auth')->group(function () {
+    Route::get('/organizations/create', [\App\Http\Controllers\OrganizationController::class, 'create'])->name('organizations.create');
+    Route::post('/organizations', [\App\Http\Controllers\OrganizationController::class, 'store'])->name('organizations.store');
+});
