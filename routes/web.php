@@ -43,3 +43,10 @@ Route::get('/organizations', [\App\Http\Controllers\OrganizationController::clas
     Route::get('/organizations/create', [\App\Http\Controllers\OrganizationController::class, 'create'])->name('organizations.create');
     Route::post('/organizations', [\App\Http\Controllers\OrganizationController::class, 'store'])->name('organizations.store');
 });
+Route::middleware('auth')->whereNumber('organization')->group(function () {
+    Route::get('/organizations/{organization}', [\App\Http\Controllers\OrganizationController::class, 'show'])->name('organizations.show');
+    Route::get('/organizations/{organization}/edit', [\App\Http\Controllers\OrganizationController::class, 'edit'])->name('organizations.edit');
+    Route::put('/organizations/{organization}', [\App\Http\Controllers\OrganizationController::class, 'update'])->name('organizations.update');
+});
+Route::delete('/organizations/{organization}', [\App\Http\Controllers\OrganizationController::class, 'destroy'])
+    ->whereNumber('organization')->middleware(['auth', 'can:delete-records'])->name('organizations.destroy');
