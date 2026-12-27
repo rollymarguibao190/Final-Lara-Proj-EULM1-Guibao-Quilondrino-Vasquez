@@ -4,6 +4,21 @@
 <x-app-layout>
     <div class="max-w-3xl mx-auto p-4 text-gray-800 dark:text-gray-200">
         <a href="{{ route('events.index') }}" class="underline">Back to events</a>
+        <x-input-error :messages="$errors->get('registration')" />
+@if (auth()->user()->role === 'student' && $event->status === 'approved' && $event->start_at->isFuture())
+    @if ($event->registrations()->where('user_id', auth()->id())->where('status', 'registered')->exists())
+        <form method="POST" action="{{ route('registrations.cancel', $event->id) }}">
+            @csrf
+            @method('PATCH')
+            <button class="underline text-red-600">Cancel registration</button>
+        </form>
+    @else
+        <form method="POST" action="{{ route('registrations.store', $event->id) }}">
+            @csrf
+            <x-primary-button>Register</x-primary-button>
+        </form>
+    @endif
+@endif
         <x-input-error :messages="$errors->get('delete')" />
         <x-input-error :messages="$errors->get('decision')" />
 @can('review-events')

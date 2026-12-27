@@ -50,3 +50,7 @@ Route::middleware('auth')->whereNumber('organization')->group(function () {
 });
 Route::delete('/organizations/{organization}', [\App\Http\Controllers\OrganizationController::class, 'destroy'])
     ->whereNumber('organization')->middleware(['auth', 'can:delete-records'])->name('organizations.destroy');
+    Route::middleware('auth')->whereNumber('event')->group(function () {
+    Route::post('/events/{event}/registration', [\App\Http\Controllers\RegistrationController::class, 'store'])->name('registrations.store');
+    Route::patch('/events/{event}/registration', [\App\Http\Controllers\RegistrationController::class, 'cancel'])->name('registrations.cancel');
+});
