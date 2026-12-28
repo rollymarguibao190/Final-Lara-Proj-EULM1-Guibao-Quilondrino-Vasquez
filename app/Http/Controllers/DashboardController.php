@@ -27,7 +27,7 @@ class DashboardController extends Controller
             'Active registrations' => $registrations->count(),
         ];
 
-        $byStatus = (clone $events)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+       $byStatus = (clone $events)->get()->countBy('status');
 
         return view('dashboard', compact('cards', 'byStatus'));
     }
