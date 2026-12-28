@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RegistrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -37,3 +38,28 @@ Route::delete('/events/{event}', [\App\Http\Controllers\EventController::class, 
     ->whereNumber('event')->middleware(['auth', 'can:delete-records'])->name('events.destroy');
 Route::post('/events/{event}/review', [\App\Http\Controllers\EventController::class, 'review'])
     ->whereNumber('event')->middleware(['auth', 'can:review-events'])->name('events.review');
+
+
+Route::middleware('auth')->group(function () {
+
+    Route::get('/registrations', [RegistrationController::class, 'index'])
+        ->name('registrations.index');
+
+    Route::get('/registrations/create', [RegistrationController::class, 'create'])
+        ->name('registrations.create');
+
+    Route::post('/registrations', [RegistrationController::class, 'storeFromForm'])
+        ->name('registrations.storeFromForm');
+
+    Route::get('/registrations/{registration}/edit', [RegistrationController::class, 'edit'])
+        ->name('registrations.edit');
+
+    Route::put('/registrations/{registration}', [RegistrationController::class, 'update'])
+        ->name('registrations.update');
+
+    Route::delete('/registrations/{registration}', [RegistrationController::class, 'destroy'])
+        ->name('registrations.destroy');
+
+    Route::post('/events/{event}/register', [RegistrationController::class, 'store'])
+        ->name('registrations.store');
+});
