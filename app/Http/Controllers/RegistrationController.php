@@ -4,15 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Registration;
-use Illuminate\View\View;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class RegistrationController extends Controller
 {
-        public function index(Request $request): View
+    public function index(Request $request): View
     {
         $request->validate(['search' => ['nullable', 'string', 'max:100']]);
         $search = $request->input('search');
@@ -33,12 +35,61 @@ class RegistrationController extends Controller
         return view('registrations.index', compact('registrations', 'search'));
     }
 
+    // Student's Register button
+    public function store(Request $request, Event $event): RedirectResponse
+    {
+        abort_unless($request->user()->role === 'student', 403);
+
+        DB::transaction(function () use ($request, $event) {
+            $event = Event::lockForUpdate()->findOrFail($event->id);
+            abort_unless($event->status === 'approved', 404);
+            $this->place($event, $request->user()->id);
+        });
+
+        return back()->with('success', 'You are registered.');
+    }
+
+    public function create(Request $request): View
+    {
+        $this->staffOnly($request);
+
+        return view('registrations.create', [
+            'students' => User::where('role', 'student')->orderBy('name')->get(),
+            'events' => $this->openEvents($request->user())->orderBy('start_at')->get(),
+        ]);
+    }
+
+    // Admin or staff adds a student using the form
+    public function add(Request $request): RedirectResponse
+    {
+        $this->staffOnly($request);
+        $data = $request->validate([
+            'user_id' => ['required', Rule::exists('users', 'id')->where('role', 'student')],
+            'event_id' => ['required', 'integer'],
+        ]);
+
+        DB::transaction(function () use ($request, $data) {
+            $event = $this->openEvents($request->user())->lockForUpdate()->find($data['event_id']);
+
+            if (! $event) {
+                throw ValidationException::withMessages(['event_id' => 'Choose an open event.']);
+            }
+            $this->place($event, $data['user_id']);
+        });
+
+        return redirect()->route('registrations.index')->with('success', 'Registration added.');
+    }
+
+    public function edit(Request $request, Registration $registration): View
+    {
+        $this->canManage($request, $registration);
+
+        return view('registrations.edit', compact('registration'));
+    }
+
     public function update(Request $request, Registration $registration): RedirectResponse
     {
-        $user = $request->user();
-        abort_unless($user->role === 'admin'
-            || ($user->role === 'staff' && $registration->event->organization->organizer_id == $user->id), 403);
-
+        $this->canManage($request, $registration);
         $data = $request->validate(['status' => ['required', 'in:registered,cancelled']]);
 
         DB::transaction(function () use ($registration, $data) {
@@ -47,14 +98,26 @@ class RegistrationController extends Controller
 
             if ($data['status'] === 'registered' && $registration->status !== 'registered'
                 && $event->registrations()->where('status', 'registered')->count() >= $event->capacity) {
-                throw ValidationException::withMessages(['registration' => 'This event is full.']);
+                throw ValidationException::withMessages(['status' => 'This event is full.']);
             }
 
             $registration->status = $data['status'];
             $registration->save();
         });
 
-        return back()->with('success', 'Registration updated.');
+        return redirect()->route('registrations.index')->with('success', 'Registration updated.');
+    }
+
+    public function cancel(Request $request, Event $event): RedirectResponse
+    {
+        abort_if($event->start_at->isPast(), 403);
+
+        $registration = $event->registrations()
+            ->where('user_id', $request->user()->id)->where('status', 'registered')->firstOrFail();
+        $registration->status = 'cancelled';
+        $registration->save();
+
+        return back()->with('success', 'Registration cancelled.');
     }
 
     public function destroy(Registration $registration): RedirectResponse
@@ -63,48 +126,43 @@ class RegistrationController extends Controller
 
         return back()->with('success', 'Registration deleted.');
     }
-    public function store(Request $request, Event $event): RedirectResponse
+
+    // The event must already be locked
+    private function place(Event $event, int $userId): void
     {
-        abort_unless($request->user()->role === 'student', 403);
+        $registration = $event->registrations()->firstOrNew(['user_id' => $userId]);
 
-        DB::transaction(function () use ($request, $event) {
-            $event = Event::lockForUpdate()->findOrFail($event->id);
-            abort_unless($event->status === 'approved', 404);
+        $error = match (true) {
+            $event->start_at->isPast() => 'Registration is closed.',
+            $registration->status === 'registered' => 'This student is already registered.',
+            $event->registrations()->where('status', 'registered')->count() >= $event->capacity => 'This event is full.',
+            default => null,
+        };
 
-            // Reuses a cancelled row, because only one is allowed per student
-            $registration = $event->registrations()->firstOrNew(['user_id' => $request->user()->id]);
+        if ($error) {
+            throw ValidationException::withMessages(['registration' => $error]);
+        }
 
-            $error = match (true) {
-                $event->start_at->isPast() => 'Registration is closed.',
-                $registration->status === 'registered' => 'You are already registered.',
-                $event->registrations()->where('status', 'registered')->count() >= $event->capacity => 'This event is full.',
-                default => null,
-            };
-
-            if ($error) {
-                throw ValidationException::withMessages(['registration' => $error]);
-            }
-
-            $registration->status = 'registered';
-            $registration->registered_at = now();
-            $registration->save();
-        });
-
-        return back()->with('success', 'You are registered.');
+        $registration->status = 'registered';
+        $registration->registered_at = now();
+        $registration->save();
     }
 
-    public function cancel(Request $request, Event $event): RedirectResponse
+    private function openEvents(User $user)
     {
-        abort_if($event->start_at->isPast(), 403);
+        return Event::where('status', 'approved')->where('start_at', '>', now())
+            ->when($user->role === 'staff', fn ($q) => $q->whereHas('organization', fn ($o) => $o->where('organizer_id', $user->id)));
+    }
 
-        $registration = $event->registrations()
-            ->where('user_id', $request->user()->id)
-            ->where('status', 'registered')
-            ->firstOrFail();
+    private function staffOnly(Request $request): void
+    {
+        abort_unless(in_array($request->user()->role, ['admin', 'staff']), 403);
+    }
 
-        $registration->status = 'cancelled';
-        $registration->save();
-
-        return back()->with('success', 'Registration cancelled.');
+    private function canManage(Request $request, Registration $registration): void
+    {
+        $user = $request->user();
+        abort_unless($user->role === 'admin'
+            || ($user->role === 'staff' && $registration->event->organization->organizer_id == $user->id), 403);
     }
 }

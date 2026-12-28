@@ -4,6 +4,9 @@
 <x-app-layout>
     <div class="max-w-5xl mx-auto p-4 text-gray-800 dark:text-gray-200">
         <h1 class="text-2xl font-semibold mb-4">Registrations</h1>
+        @if (auth()->user()->role !== 'student')
+    <a href="{{ route('registrations.create') }}" class="inline-block mb-2 underline">Add Registration</a>
+@endif
         @if (session('success'))
             <p class="mb-2 text-green-600">{{ session('success') }}</p>
         @endif
@@ -18,6 +21,9 @@
             <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4 mb-2">
                 <p class="font-semibold">{{ $registration->user->name }} · {{ $registration->event->title }}</p>
                 <p>{{ $registration->status }} · {{ $registration->registered_at->format('M j, Y g:i A') }}</p>
+                @if (auth()->user()->role !== 'student')
+            <a href="{{ route('registrations.edit', $registration) }}" class="underline">Edit</a>
+        @endif
                 @if (auth()->user()->role !== 'student')
                     <form method="POST" action="{{ route('registrations.update', $registration) }}">
                         @csrf

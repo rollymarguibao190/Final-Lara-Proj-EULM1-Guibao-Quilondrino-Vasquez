@@ -60,3 +60,8 @@ Route::middleware('auth')->group(function () {
 });
 Route::resource('users', \App\Http\Controllers\UserController::class)
     ->except('show')->middleware(['auth', 'can:delete-records']); // admin-only gate
+    Route::middleware('auth')->group(function () {
+    Route::get('/registrations/create', [\App\Http\Controllers\RegistrationController::class, 'create'])->name('registrations.create');
+    Route::post('/registrations', [\App\Http\Controllers\RegistrationController::class, 'add'])->name('registrations.add');
+    Route::get('/registrations/{registration}/edit', [\App\Http\Controllers\RegistrationController::class, 'edit'])->name('registrations.edit');
+});
