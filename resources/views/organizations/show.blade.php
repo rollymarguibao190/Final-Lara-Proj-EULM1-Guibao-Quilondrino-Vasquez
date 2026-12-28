@@ -1,16 +1,9 @@
-<div>
-    <!-- The whole future lies in uncertainty: live immediately. - Seneca -->
-</div>
 <x-app-layout>
     <div class="max-w-3xl mx-auto p-4 text-gray-800 dark:text-gray-200">
         <a href="{{ route('organizations.index') }}" class="underline">Back</a>
             <x-input-error :messages="$errors->get('delete')" />
     @can('delete-records')
-        <form method="POST" action="{{ route('organizations.destroy', $organization) }}" onsubmit="return confirm('Delete this organization?')">
-            @csrf
-            @method('DELETE')
-            <button class="text-red-600 underline">Delete organization</button>
-        </form>
+        <x-delete-button :action="route('organizations.destroy', $organization)" />
     @endcan
         @if (session('success'))
             <p class="text-green-600">{{ session('success') }}</p>

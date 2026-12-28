@@ -1,6 +1,4 @@
-<div>
-    <!-- It is not the man who has too little, but the man who craves more, that is poor. - Seneca -->
-</div>
+
 <x-app-layout>
     <div class="max-w-5xl mx-auto p-4 text-gray-800 dark:text-gray-200">
         <h1 class="text-2xl font-semibold mb-4">Registrations</h1>
@@ -25,19 +23,10 @@
             <a href="{{ route('registrations.edit', $registration) }}" class="underline">Edit</a>
         @endif
                 @if (auth()->user()->role !== 'student')
-                    <form method="POST" action="{{ route('registrations.update', $registration) }}">
-                        @csrf
-                        @method('PATCH')
-                        <input type="hidden" name="status" value="{{ $registration->status === 'registered' ? 'cancelled' : 'registered' }}">
-                        <button class="underline">{{ $registration->status === 'registered' ? 'Cancel' : 'Restore' }}</button>
-                    </form>
+                   <x-delete-button :action="route('registrations.destroy', $registration)" />
                 @endif
                 @can('delete-records')
-                    <form method="POST" action="{{ route('registrations.destroy', $registration) }}" onsubmit="return confirm('Delete this registration?')">
-                        @csrf
-                        @method('DELETE')
-                        <button class="underline text-red-600">Delete</button>
-                    </form>
+                    <x-delete-button :action="route('registrations.destroy', $registration)" />
                 @endcan
             </div>
         @empty
