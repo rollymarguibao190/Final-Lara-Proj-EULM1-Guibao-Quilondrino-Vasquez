@@ -24,6 +24,7 @@
             <div class="mt-6 space-y-4">
                 @foreach ($registrations as $registration)
                     <div class="p-4 border rounded-lg">
+
                         <h2 class="text-lg font-semibold">
                             {{ $registration->event->title }}
                         </h2>
@@ -45,6 +46,29 @@
                         <p>
                             Status: {{ ucfirst($registration->status) }}
                         </p>
+
+                        <div class="mt-4 flex gap-3">
+
+                            <a href="{{ route('registrations.edit', $registration->id) }}"
+                               class="px-4 py-2 bg-blue-600 text-white rounded">
+                                Edit
+                            </a>
+
+                            <form method="POST"
+                                  action="{{ route('registrations.destroy', $registration->id) }}"
+                                  onsubmit="return confirm('Are you sure you want to cancel this registration?');">
+
+                                @csrf
+                                @method('DELETE')
+
+                                <button type="submit"
+                                        class="px-4 py-2 bg-red-600 text-white rounded">
+                                    Cancel Registration
+                                </button>
+
+                            </form>
+
+                        </div>
                     </div>
                 @endforeach
             </div>

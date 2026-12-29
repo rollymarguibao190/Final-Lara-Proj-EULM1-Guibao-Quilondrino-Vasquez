@@ -4,14 +4,20 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Registration extends Model
 {
-    public $timestamps = false; // the table only has registered_at
+    public $timestamps = false;
 
-    protected $fillable = ['user_id', 'event_id'];
+    protected $fillable = [
+        'user_id',
+        'event_id',
+    ];
 
-    protected $casts = ['registered_at' => 'datetime'];
+    protected $casts = [
+        'registered_at' => 'datetime',
+    ];
 
     protected static function booted(): void
     {
@@ -28,5 +34,10 @@ class Registration extends Model
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
+    }
+
+    public function attendance(): HasOne
+    {
+        return $this->hasOne(Attendance::class);
     }
 }

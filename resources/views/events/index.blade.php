@@ -1,27 +1,90 @@
-<x-app-layout>
-    <div class="max-w-5xl mx-auto p-4 text-gray-800 dark:text-gray-200">
-        <h1 class="text-2xl font-semibold mb-4">Events</h1>
-        @if (session('success'))
-    <p class="mb-4 text-green-600">{{ session('success') }}</p>
-@endif
-@if (auth()->user()->role === 'staff' && auth()->user()->organization)
-    <a href="{{ route('events.create') }}" class="inline-block mb-4 underline">Add Event</a>
-@endif
 
-        <form method="GET" action="{{ route('events.index') }}" class="flex gap-2 mb-4">
-            <x-text-input name="search" :value="$search" placeholder="Search title or venue" class="flex-1" />
-            <x-primary-button>Search</x-primary-button>
+<x-app-layout>
+    <div class="max-w-5xl mx-auto p-6 text-gray-800 dark:text-gray-200">
+
+        <h1 class="text-2xl font-semibold mb-6">Events</h1>
+
+        @if (session('success'))
+            <p class="mb-4 text-green-600">
+                {{ session('success') }}
+            </p>
+        @endif
+
+        @if (auth()->user()->role === 'staff')
+            <a href="{{ route('events.create') }}"
+               class="px-4 py-2 bg-blue-600 text-white rounded">
+                Add Event
+            </a>
+        @endif
+
+        <form method="GET" action="{{ route('events.index') }}"
+              class="my-6 flex gap-2">
+
+            <input
+                type="text"
+                name="search"
+                value="{{ $search }}"
+                placeholder="Search events..."
+                class="rounded border text-gray-900"
+            >
+
+            <button type="submit"
+                    class="px-4 py-2 bg-gray-700 text-white rounded">
+                Search
+            </button>
+
+            <a href="{{ route('events.index') }}"
+               class="px-4 py-2 border rounded">
+                Clear
+            </a>
         </form>
 
-        @forelse ($events as $event)
-            <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4 mb-2">
-            <a href="{{ route('events.show', $event->id) }}" class="font-semibold underline">{{ $event->title }} ({{ $event->status }})</a>                <p>{{ $event->organization->name }} · {{ $event->venue }}</p>
-                <p>{{ $event->start_at->format('M j, Y g:i A') }}</p>
-            </div>
-        @empty
-            <p>No events found.</p>
-        @endforelse
+        @if ($events->isEmpty())
+            <p class="mt-6">No events found.</p>
+        @else
+            <div class="mt-6 space-y-4">
 
-        {{ $events->links() }}
+                @foreach ($events as $event)
+                    <div class="p-4 border rounded-lg">
+
+                        <h2 class="text-lg font-semibold">
+                            {{ $event->title }}
+                        </h2>
+
+                        <p>
+                            Organization:
+                            {{ $event->organization->name }}
+                        </p>
+
+                        <p>Venue: {{ $event->venue }}</p>
+
+                        <p>
+                            Date:
+                            {{ $event->start_at->format('M j, Y g:i A') }}
+                        </p>
+
+                        <p>
+                            Capacity: {{ $event->capacity }}
+                        </p>
+
+                        <p>
+                            Status: {{ ucfirst($event->status) }}
+                        </p>
+
+                        <a href="{{ route('events.show', $event->id) }}"
+                           class="inline-block mt-3 text-blue-600 underline">
+                            View Details
+                        </a>
+
+                    </div>
+                @endforeach
+
+            </div>
+
+            <div class="mt-6">
+                {{ $events->links() }}
+            </div>
+        @endif
+
     </div>
 </x-app-layout>

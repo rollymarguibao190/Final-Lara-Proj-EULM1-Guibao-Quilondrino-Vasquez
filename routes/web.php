@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\AttendanceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -60,6 +61,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/registrations/{registration}', [RegistrationController::class, 'destroy'])
         ->name('registrations.destroy');
 
-    Route::post('/events/{event}/register', [RegistrationController::class, 'store'])
+     Route::post('/events/{event}/register', [RegistrationController::class, 'store'])
         ->name('registrations.store');
+
+    Route::resource('attendances', AttendanceController::class)
+        ->except(['show']);
+
 });
